@@ -34,11 +34,27 @@ export const H = ({ children }) => <Text style={{ fontSize: 22, fontWeight: '800
 export const Row = ({ children, style }) => <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, style]}>{children}</View>;
 
 // Funções utilitárias de máscara reutilizáveis em toda a aplicação
-export const maskPhone = (v) => {
-  return v
-    .replace(/\D/g, '')
-    .replace(/^(\d{2})(\d)/g, '($1) $2')
-    .replace(/(\d{5})(\d{4})$/, '$1-$2');
+// (85) 99999-9999 (celular, 11 dígitos) ou (85) 3234-5678 (fixo, 10 dígitos)
+export const maskPhone = (v = '') => {
+  const d = String(v).replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 2) return d;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+};
+
+// 0930 -> 09:30
+export const maskTime = (v = '') => {
+  const d = String(v).replace(/\D/g, '').slice(0, 4);
+  return d.length <= 2 ? d : `${d.slice(0, 2)}:${d.slice(2)}`;
+};
+
+// 23112026 -> 23/11/2026
+export const maskDate = (v = '') => {
+  const d = String(v).replace(/\D/g, '').slice(0, 8);
+  if (d.length <= 2) return d;
+  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
+  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
 };
 
 export const maskCpf = (v) => {

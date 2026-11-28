@@ -57,4 +57,4 @@ export function StoreProvider({ children }) {
   const setActive = (coll, id, active) => save(coll, id, { active });
   if (!data) return null;
   return <Ctx.Provider value={{ data, save, setActive }}>{children}</Ctx.Provider>;
-}
+};

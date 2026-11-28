@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FDC93B"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "br.com.marevida.app"
@@ -30,6 +25,18 @@
         "projectId": "d1ed9850-1c03-4958-81f2-acdda165a29f"
       }
     },
-    "owner": "felipe-a-mare-vida"
+    "owner": "felipe-a-mare-vida",
+    "plugins": [
+      "expo-sharing",
+      "expo-asset",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "backgroundColor": "#FDC93B",
+          "imageWidth": 200
+        }
+      ]
+    ]
   }
 }
