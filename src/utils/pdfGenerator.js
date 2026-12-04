@@ -5,20 +5,30 @@ import { Alert } from 'react-native';
 import { Asset } from 'expo-asset';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { File } from 'expo-file-system'; // API nova (SDK 54+): só usamos para renomear o PDF
+import { File } from 'expo-file-system'; // API nova (SDK 54+): só usamos para renomear o PDF e ler os logos
 import { DAYS, hhmm, isoDate, sessionLabel } from '../components/ui';
+
 // ---------- Logos (vêm da pasta assets) ----------
+// Se o logo não puder ser lido, devolvemos '' e o PDF sai sem logo (em vez de dar erro).
 const dataUri = async (modulo) => {
-  const asset = Asset.fromModule(modulo);
-  await asset.downloadAsync();
-  const b64 = await new File(asset.localUri).base64();
-  return `data:image/png;base64,${b64}`;
+  try {
+    const asset = Asset.fromModule(modulo);
+    await asset.downloadAsync();
+    let uri = asset.localUri || asset.uri;
+    if (!uri) return '';
+    if (uri.startsWith('/')) uri = `file://${uri}`;
+    const b64 = await new File(uri).base64();
+    return `data:image/png;base64,${b64}`;
+  } catch (e) {
+    console.warn('Falha ao carregar logo:', e?.message);
+    return '';
+  }
 };
 
 const LOGOS = { padrao: null, jiu: null };
 async function carregarLogos() {
-  if (!LOGOS.padrao) LOGOS.padrao = await dataUri(require('../../assets/logo.png'));
-  if (!LOGOS.jiu) LOGOS.jiu = await dataUri(require('../../assets/logo-jiujitsu-texto-escuro.png'));
+  if (LOGOS.padrao === null) LOGOS.padrao = await dataUri(require('../../assets/logo.png'));
+  if (LOGOS.jiu === null) LOGOS.jiu = await dataUri(require('../../assets/logo-jiujitsu-texto-escuro.png'));
 }
 
 
@@ -74,14 +84,17 @@ const page = (body) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="u
 // Cabeçalho amarelo: título à esquerda, logo do projeto à direita.
 // Logo por modalidade: jiu-jitsu usa a logo própria; qualquer outra (surfe) usa a tradicional.
 const logoFor = (sport) => (String(sport).toLowerCase().includes('jiu') ? LOGOS.jiu : LOGOS.padrao);
-const header = (title, sub, sport) => `<div class="header">
+const header = (title, sub, sport) => {
+  const logo = logoFor(sport);
+  return `<div class="header">
       <div>
         <div class="brand">A MARÉ VIDA</div>
         <h1>${title}</h1>
         <div class="sub">${sub}</div>
       </div>
-      <img class="logo" src="${logoFor(sport)}" />
+      ${logo ? `<img class="logo" src="${logo}" />` : ''}
     </div>`;
+};
 const item = (label, value) => `<div class="item"><b>${label}</b>${value}</div>`;
 const tot = (label, n, color) => `<div class="tot" style="background:${color}"><span>${n}</span>${label}</div>`;
 const badge = (p) =>
@@ -297,4 +310,4 @@ export async function generateMonthlyHistoryPDF(p) {
     }),
     'Erro ao gerar o relatório mensal'
   );
-}
+};
