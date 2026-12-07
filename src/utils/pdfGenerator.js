@@ -2,35 +2,13 @@
 // Depende de: expo-print (gera o PDF) e expo-sharing (menu de compartilhar/salvar/imprimir).
 //   npx expo install expo-print expo-sharing expo-file-system
 import { Alert } from 'react-native';
-import { Asset } from 'expo-asset';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { File } from 'expo-file-system'; // API nova (SDK 54+): só usamos para renomear o PDF e ler os logos
 import { DAYS, hhmm, isoDate, sessionLabel } from '../components/ui';
+import { LOGO_PADRAO, LOGO_JIU } from './logos';
 
-// ---------- Logos (vêm da pasta assets) ----------
-// Se o logo não puder ser lido, devolvemos '' e o PDF sai sem logo (em vez de dar erro).
-const dataUri = async (modulo) => {
-  try {
-    const asset = Asset.fromModule(modulo);
-    await asset.downloadAsync();
-    let uri = asset.localUri || asset.uri;
-    if (!uri) return '';
-    if (uri.startsWith('/')) uri = `file://${uri}`;
-    const b64 = await new File(uri).base64();
-    return `data:image/png;base64,${b64}`;
-  } catch (e) {
-    console.warn('Falha ao carregar logo:', e?.message);
-    return '';
-  }
-};
-
-const LOGOS = { padrao: null, jiu: null };
-async function carregarLogos() {
-  if (LOGOS.padrao === null) LOGOS.padrao = await dataUri(require('../../assets/logo.png'));
-  if (LOGOS.jiu === null) LOGOS.jiu = await dataUri(require('../../assets/logo-jiujitsu-texto-escuro.png'));
-}
-
+const LOGOS = { padrao: LOGO_PADRAO, jiu: LOGO_JIU };
 
 const COR = {
   sun: '#FDC93B', pri: '#0B6E8A', ink: '#12303B', bg: '#EEF5F7',
@@ -83,7 +61,10 @@ const CSS = `
 const page = (body) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8" /><style>${CSS}</style></head><body>${body}</body></html>`;
 // Cabeçalho amarelo: título à esquerda, logo do projeto à direita.
 // Logo por modalidade: jiu-jitsu usa a logo própria; qualquer outra (surfe) usa a tradicional.
-const logoFor = (sport) => (String(sport).toLowerCase().includes('jiu') ? LOGOS.jiu : LOGOS.padrao);
+const logoFor = (sport) => {
+  const s = String(sport || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return s.includes('jiu') ? LOGOS.jiu : LOGOS.padrao;
+};
 const header = (title, sub, sport) => {
   const logo = logoFor(sport);
   return `<div class="header">
@@ -235,7 +216,6 @@ async function giveName(uri, fileName) {
 // ---------- Gera o arquivo e abre o menu de compartilhar ----------
 async function createAndShare(build, errorTitle) {
   try {
-    await carregarLogos();
     const { html, landscape = false, title, fileName } = build();
     // A4 em pontos: 595 x 842 (retrato) ou 842 x 595 (paisagem).
     const printed = await Print.printToFileAsync({ html, width: landscape ? 842 : 595, height: landscape ? 595 : 842 });
